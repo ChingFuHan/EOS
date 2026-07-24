@@ -1,0 +1,30 @@
+# Fixed equal-budget profiles (v2 §7.1). All limits are HARD (REQ-BUDGET-004).
+# The schema supports multiple profiles; the MVP pilot uses medium_v1.
+# max_population_size is fixed at 3 for the MVP (v2 §9.4).
+profiles:
+  small_v1:
+    profile_id: small_v1
+    max_total_tokens: 10000
+    max_requests: 3
+    max_wall_clock_seconds: 60
+    max_retries: 1
+    max_rounds: 2
+    max_population_size: 3
+
+  medium_v1:
+    profile_id: medium_v1
+    max_total_tokens: 40000
+    max_requests: 8
+    max_wall_clock_seconds: 180
+    max_retries: 2
+    max_rounds: 3
+    max_population_size: 3
+
+  large_v1:
+    profile_id: large_v1
+    max_total_tokens: 100000
+    max_requests: 20
+    max_wall_clock_seconds: 600
+    max_retries: 3
+    max_rounds: 5
+    max_population_size: 3

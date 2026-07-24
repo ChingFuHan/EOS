@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eos"
+version = "0.0.0"
+description = "Evolution Operating System (EOS) MVP"
+readme = "README.md"
+# DEC-003-1: canonical runtime is host CPython 3.11.9; code targets >=3.11 (no 3.12-only features).
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2,<3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "pyyaml>=6",
+]
+
+[tool.setuptools.packages.find]
+include = ["eos*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# importlib mode: no sys.path munging, tolerates same-basename test files across dirs.
+addopts = "-q --import-mode=importlib"
+# Make `import eos` work without an editable install (no site-packages writes needed).
+pythonpath = ["."]
+# We use function-style tests only; stop pytest trying to collect pydantic models named Test*.
+python_classes = ["_DisabledClassCollection_"]

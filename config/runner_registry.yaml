@@ -1,0 +1,13 @@
+# Trusted test-runner registry (v2 §12.1, REQ-SEC-001/002).
+# A Task may only reference a runner_id present here. Each runner's `command` is a FIXED
+# argument list (never an arbitrary shell string); the executable must be on the allowlist
+# and every argument must be a plain token. Execution happens only inside the sandbox (EOS-008).
+runners:
+  python_pytest_pure_function_v1:
+    runner_id: python_pytest_pure_function_v1
+    language: python
+    runtime_version: "3.11"          # sandbox container Python, fixed separately (DEC-004-1)
+    description: Run pytest against a pure-function candidate inside an isolated sandbox.
+    command: ["python", "-m", "pytest", "-q", "--no-header", "-p", "no:cacheprovider"]
+    default_timeout_seconds: 10
+    resource_profile_id: pyfunc_small_v1
