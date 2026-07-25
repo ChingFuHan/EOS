@@ -50,6 +50,19 @@
 - **Decision**: EOS-001 and EOS-002 create only documentation. No source code, `pyproject.toml`, tests, or config; no relaxation of Sandbox/security/Budget/Holdout/free-only rules.
 - **Rationale**: goal rules 6–16; one card at a time.
 
+### ED-4 — Ubuntu development environment = project-local `.venv` on CPython 3.14.4 — **Adopted (record of a verified environment; does not re-pin the canonical runtime)**
+- **Decision**: On the Ubuntu VM, EOS is developed and tested inside a project-local virtual environment `/home/homelab/work/EOS/.venv`, built from the system interpreter `/usr/bin/python3.14` (CPython **3.14.4**) via `python3 -m venv .venv`. Project + dev extras are installed with `pip install -e ".[dev]"`. The system interpreter is never used to install project dependencies and is left untouched.
+- **Procedure note**: the `.venv` was found already present and empty (`pip freeze` returned nothing; `pyvenv.cfg` recorded `command = /usr/bin/python3 -m venv …`, i.e. the same construction the runbook documents), so it was **reused, not recreated**. No Python 3.12 was installed and no `.venv` was deleted.
+- **Verified environment** (2026-07-25, all command-backed):
+  - OS `Ubuntu 26.04 LTS (Resolute Raccoon)`, kernel `7.0.0-28-generic`, x86_64; glibc 2.43; gcc 15.2.0; `build-essential 12.12ubuntu2.26.04.2` already installed.
+  - `.venv` interpreter CPython 3.14.4 (`GCC 15.2.0`), pip 26.1.2, setuptools 83.0.0, wheel 0.47.0.
+  - Resolved dependency set: `pydantic 2.13.4`, `pydantic-core 2.46.4`, `annotated-types 0.8.0`, `typing-extensions 4.16.0`, `typing-inspection 0.4.2`, `pytest 9.1.1`, `pluggy 1.6.0`, `iniconfig 2.3.0`, `pygments 2.20.0`, `packaging 26.2`, `pyyaml 6.0.3`, plus `eos 0.0.0` (editable). Every wheel was a prebuilt `cp314` artifact — no source builds, no `apt install` required.
+  - `python -m pytest tests` → **199 passed, 0 failed, 0 skipped, 0 xfail** in ~0.3 s. `python -m eos.cli version` and `python -m eos.cli demo --max-rounds 3` both succeed. `git diff --check` clean; `git status --short` empty.
+- **Rationale**: v2 §11.6 "Fixed Python version" + reproducibility (G-04). An isolated `.venv` removes the ambient-global-packages reproducibility risk called out in G-04. No dependency was added, removed, or version-relaxed; no test was skipped, xfailed, or had its expectation changed; no EOS source was modified. `pyproject.toml` already allows this interpreter (`requires-python = ">=3.11"`), so **no downgrade to Python 3.12 was needed** and none was performed.
+- **Relation to DEC-003-1**: DEC-003-1 pins the *canonical* orchestrator runtime to host CPython 3.11.9 (Windows), where the suite also passes (199 tests). ED-4 does **not** supersede it — it records a second, independently verified interpreter. The suite is therefore green on both 3.11.9 and 3.14.4. Whether to re-pin the canonical runtime to 3.14 (or to standardise both hosts on one version) is a **human decision** and remains open; DEC-003-1 stays in force until then.
+- **Known non-failing observation**: running the suite with `-W default` surfaces `ResourceWarning: unclosed database` from `sqlite3.Connection` objects in storage tests. Under the canonical invocation (default warning filters) zero warnings are emitted and all 199 tests pass. Recorded as test-hygiene debt only; no code was changed for it.
+- **Constraint**: creating/removing system interpreters or starting Docker remains a human step (goal rule 17). Neither was done.
+
 ---
 
 ## 3. Per-Task Decisions

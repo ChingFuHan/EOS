@@ -25,15 +25,15 @@ Every "Current State" below is backed by a command in `repository_inventory.md` 
 | G-01 | Repository source code | ✓ (full `eos/` package: schemas, providers, core, sandbox, evaluators, evolution, policies, agents, storage, orchestration, cli) | Non-blocking | — |
 | G-13 | CLI | ✓ (`python -m eos.cli demo/version`) | Non-blocking | — |
 | G-02 | Python project configuration (`pyproject.toml`) | ✓ (EOS-003) | Non-blocking | — |
-| G-03 | Python version | ✓ resolved — runtime pinned 3.11.9 (DEC-003-1) | Non-blocking | — |
-| G-04 | Dependency management | ◑ (`pyproject` declares pydantic; no venv) | Non-blocking | EOS-004+ |
+| G-03 | Python version | ✓ resolved — pinned 3.11.9 (DEC-003-1); also green on Ubuntu CPython 3.14.4 (ED-4) | Non-blocking | — |
+| G-04 | Dependency management | ✓ on Ubuntu — project-local `.venv` + `pip install -e ".[dev]"` (ED-4); Windows still ambient-global | Non-blocking | ED-4 |
 | G-05 | Git repository & remote state | ◑ | Non-blocking | human / repo workflow |
 | G-06 | Test infrastructure | ◑ (`tests/` + pytest wired, 103 passing) | Non-blocking | each card from EOS-004 |
 | G-07 | Model Adapter | ✓ code (fake/stub/replay/live-opencode); live network gated | Non-blocking | — |
 | G-08 | OpenCode Zen / Big Pickle config | ◑ (adapter+resolver+probes done & tested; live probe needs creds) | Non-blocking for code; live gated | EOS-006 code done |
 | G-09 | Sandbox environment | ◑ (runner + Hard-Stop + Docker backend coded/tested; real exec gated on Docker daemon) | Non-blocking for code; real exec human-gated | EOS-008 code done |
 | G-10 | Docker status | ◑ (CLI only, daemon down = human step for real sandbox exec) | Non-blocking (Fake backend for deterministic tests) | start Docker (human) |
-| G-11 | WSL2 Ubuntu availability | ✓ (asset) | Non-blocking | validated at EOS-008 |
+| G-11 | Linux host availability | ✓ (asset — native Ubuntu 26.04 VM; earlier record was WSL2) | Non-blocking | validated at EOS-008 |
 | G-12 | SQLite storage | ✓ (append-only trace store + records + checkpoints) | Non-blocking | — |
 | G-13 | CLI | ✗ | Non-blocking | EOS-012 |
 | G-14 | Documentation | ◑ | Non-blocking | EOS-002 + later |
@@ -59,21 +59,22 @@ Every "Current State" below is backed by a command in `repository_inventory.md` 
 - **Recommended Phase / Task**: Created at project init immediately preceding **EOS-003** (Core Schemas need an importable package).
 - **Blocking**: Non-blocking for EOS-002.
 
-### G-03 — Python version — **RESOLVED (DEC-003-1)**
-- **Current State**: canonical orchestrator runtime **pinned to host CPython 3.11.9**; all EOS code targets ≥3.11 (no 3.12-only features). EOS-003 schemas + 103 tests run green on it.
+### G-03 — Python version — **RESOLVED (DEC-003-1; second interpreter verified in ED-4)**
+- **Current State**: canonical orchestrator runtime **pinned to host CPython 3.11.9**; all EOS code targets ≥3.11 (no version-specific features). Full suite (199 tests) green there. **Additionally verified 2026-07-25**: the same tree, unmodified, runs **199 passed / 0 skipped / 0 xfail** on **CPython 3.14.4** in the Ubuntu 26.04 project `.venv` (ED-4). No Python 3.12 install was needed and none was performed.
 - **Required State**: v2 §11.6 "Fixed Python version" (the sole baseline; goal rule 1). The "3.12+" figure is from the **non-baseline** `merged §12`.
-- **Gap**: none against the baseline. The 3.12+ preference is recorded as a reversible, human-overridable deviation (DEC-003-1). WSL2 Ubuntu's Python is 3.10.12 — lower — so it was not adopted.
-- **Impact**: none for the MVP; if a human later requires 3.12+, install it and re-pin — zero rework because code is ≥3.11-compatible.
-- **Recommended Phase / Task**: closed at EOS-003 via DEC-003-1 (supersedes ED-1).
+- **Gap**: none against the baseline. The `merged §12` 3.12+ preference is now also satisfied in fact on the Ubuntu host (3.14.4 ≥ 3.12), though the *canonical pin* is still 3.11.9. Re-pinning the canonical runtime is an open **human decision** (ED-4), not a gap.
+- **Impact**: none for the MVP; the ≥3.11 target is demonstrated portable across 3.11.9 and 3.14.4, so re-pinning either way is zero-rework.
+- **Recommended Phase / Task**: closed at EOS-003 via DEC-003-1 (supersedes ED-1); environment record extended by ED-4.
 - **Blocking**: Non-blocking (resolved).
 
-### G-04 — Dependency management
-- **Current State**: No project virtual environment (`.venv`/`venv` absent). 176 packages exist in the **global** site-packages, including `pydantic 2.12.3`; no lockfile, no `requirements.txt`, no isolation (`repository_inventory.md` §5).
-- **Required State**: stdlib-first, with **Pydantic** and **SQLite** explicitly permitted (`merged §12`: "優先使用標準函式庫", "可使用 Pydantic", "可使用 SQLite"). Deps declared in `pyproject.toml`, ideally in an isolated env.
-- **Gap**: No declared, isolated, reproducible dependency set; current availability is incidental to the global interpreter.
-- **Impact**: Reproducibility risk — a benchmark run cannot claim a stable environment while relying on ambient global packages; version drift is untracked.
-- **Recommended Phase / Task**: **EOS-003** (alongside `pyproject.toml`); create a project venv and declare Pydantic. Keep the dependency surface minimal (default-deny new deps, `merged §12` + v2 §23.10).
-- **Blocking**: Non-blocking for EOS-002.
+### G-04 — Dependency management — **RESOLVED on Ubuntu (ED-4)**
+- **Original state (Windows, EOS-001)**: No project virtual environment. 176 packages in the **global** site-packages, including `pydantic 2.12.3`; no lockfile, no isolation (`repository_inventory.md` §5).
+- **Current State (Ubuntu, verified 2026-07-25)**: isolated project venv `/home/homelab/work/EOS/.venv` (CPython 3.14.4, pip 26.1.2), populated only by `pip install -e ".[dev]"` — i.e. exactly what `pyproject.toml` declares plus their transitive closure: `pydantic 2.13.4`, `pydantic-core 2.46.4`, `annotated-types 0.8.0`, `typing-extensions 4.16.0`, `typing-inspection 0.4.2`, `pytest 9.1.1`, `pluggy 1.6.0`, `iniconfig 2.3.0`, `pygments 2.20.0`, `packaging 26.2`, `pyyaml 6.0.3`. Nothing project-unrelated installed; system Python untouched. The venv is git-ignored.
+- **Required State**: stdlib-first, with **Pydantic** and **SQLite** explicitly permitted (`merged §12`: "優先使用標準函式庫", "可使用 Pydantic", "可使用 SQLite"). Deps declared in `pyproject.toml`, in an isolated env.
+- **Gap**: closed on Ubuntu. Two residual items, both non-blocking: (a) still **no lockfile / pinned hashes** — versions are resolved-latest-compatible, so drift between hosts is possible (Windows resolved `pydantic 2.12.3` / `pytest 9.0.2`, Ubuntu resolved `pydantic 2.13.4` / `pytest 9.1.1`); (b) the Windows host still relies on ambient global packages.
+- **Impact**: reproducibility is now adequate for development on Ubuntu. A **formal benchmark** (Phase 8–9) would still want an exact pin/lock so the Provider Snapshot has a matching environment snapshot (REQ-BUDGET-003).
+- **Recommended Phase / Task**: lockfile decision deferred to whoever opens Phase 7+; not required by EOS-002…EOS-012.
+- **Blocking**: Non-blocking.
 
 ### G-05 — Git repository & remote state
 - **Current State**: Git initialised; branch `main` with **no commits**; `origin` = `https://github.com/ChingFuHan/EOS.git`; `origin/main [gone]` (never pushed); committer `Rickhan <rhan@risksoft.com>`; no `.gitignore`; the docs are untracked (`repository_inventory.md` §2).
@@ -108,31 +109,35 @@ Every "Current State" below is backed by a command in `repository_inventory.md` 
 - **Blocking**: **BLOCKING for EOS-006 Live only**; non-blocking for EOS-002 through EOS-005.
 
 ### G-09 — Sandbox environment
-- **Current State**: No sandbox code; host OS is Windows/MINGW64; no active Linux container backend (`repository_inventory.md` §5).
+- **Original state (EOS-001)**: No sandbox code; host OS Windows/MINGW64; no active Linux container backend (`repository_inventory.md` §5).
+- **Current State (verified 2026-07-25)**: sandbox **code** is complete (`eos/sandbox/runner.py` + backends). Exactly **two** backends exist: `DockerBackend` (compliant, requires a running daemon) and the non-executing `FakeSandboxBackend` (`FORMAL_EXECUTION_CAPABLE=False`). On the Ubuntu 26.04 VM `/usr/bin/docker`, `/usr/bin/bwrap`, `/usr/bin/unshare`, `/usr/bin/prlimit`, `/usr/bin/timeout` are present (binary-presence check only). **No trusted backend has been exercised**: the Docker daemon was deliberately not probed or started, and `bwrap`/`unshare` have **no corresponding EOS backend**, so their presence confers zero execution capability. Real untrusted-code execution still Hard-Stops by design (REQ-SEC-004).
 - **Required State**: Untrusted candidate code runs **only** inside a Linux VM / rootless-Docker container — no network, read-only base FS, temp workdir, CPU/mem/process/time limits, fixed Python, allowlisted runner (D-016, v2 §11.6). An AST guard must **not** be presented as a sandbox (D-015).
-- **Gap**: No trusted sandbox backend is implemented or active.
-- **Impact**: No candidate code may be executed until a trusted backend exists; absent one, the Plan mandates **Hard Stop** rather than running arbitrary Python (v2 §11.6, §17.1).
-- **Recommended Phase / Task**: **EOS-008** (deps EOS-004 runner registry + EOS-007 trace). Primary target: **WSL2 Ubuntu** (see G-11, ED-2).
-- **Blocking**: **BLOCKING for EOS-008.**
+- **Gap**: a compliant backend is *implemented* (Docker) but **none is active or validated**. The behavioral isolation tests (real network-block / timeout / memory-kill) have never run.
+- **Impact**: No candidate code may be executed until a trusted backend is active; absent one, the Plan mandates **Hard Stop** rather than running arbitrary Python (v2 §11.6, §17.1). Unchanged by the Ubuntu migration.
+- **Recommended Phase / Task**: **EOS-008 code complete**; activation is a human step — start a Docker daemon on the Ubuntu VM (preferred, backend already written), *or* accept a card to implement and validate a rootless `bwrap` backend. The latter is new code and is **out of scope** for environment setup.
+- **Blocking**: **BLOCKING for real candidate execution / Phase 7+.** Non-blocking for the deterministic slice (Fake backend).
 
 ### G-10 — Docker status
-- **Current State**: Docker **CLI 29.6.1 installed**, but the **Engine daemon is not started** — `docker info` returned no Server Version and the `docker-desktop` WSL distro is **Stopped** (`repository_inventory.md` §5).
+- **Original state (Windows, EOS-001)**: Docker **CLI 29.6.1 installed**, **Engine daemon not started** — `docker info` returned no Server Version and the `docker-desktop` WSL distro was **Stopped** (`repository_inventory.md` §5).
+- **Current State (Ubuntu, 2026-07-25)**: `docker` CLI binary present at `/usr/bin/docker`. **Daemon state deliberately not probed** — starting Docker is out of scope for the environment-setup task and remains a human step (goal rule 17). Therefore Docker must still be treated as **unavailable** for sandbox purposes. **"Docker installed" ≠ "Docker sandbox available"** remains in force.
 - **Required State**: If Docker is chosen as the sandbox backend, a running daemon providing rootless/isolated Linux containers (v2 §11.6).
-- **Gap**: Daemon not running; no container has been exercised. **"Docker installed" ≠ "Docker sandbox available".**
-- **Impact**: A Docker-based sandbox is not usable in the current state. This does **not** block the MVP because WSL2 Ubuntu is the designated primary host (ED-2).
-- **Recommended Phase / Task**: **EOS-008** decides whether to start the daemon / use rootless Docker, or rely solely on WSL2 Ubuntu. Do not assume Docker is ready.
-- **Blocking**: Non-blocking (alternative host exists).
+- **Gap**: No container has ever been exercised; daemon availability unknown/unverified. **"Docker installed" ≠ "Docker sandbox available".**
+- **Impact**: A Docker-based sandbox is not usable until a human starts and verifies the daemon. Does not block the deterministic slice (Fake backend).
+- **Recommended Phase / Task**: human step — start/verify the daemon on the Ubuntu VM, then run the EOS-008 behavioral isolation checks. Do not assume Docker is ready.
+- **Blocking**: Non-blocking for the deterministic slice; blocking for real execution.
 
-### G-11 — WSL2 Ubuntu availability
-- **Current State**: `wsl -l -v` shows **`Ubuntu` Running (WSL v2)**; `docker-desktop` distro Stopped (`repository_inventory.md` §5). A live Linux environment is available now.
+### G-11 — Linux host availability (was: WSL2 Ubuntu availability)
+- **Original state (EOS-001)**: `wsl -l -v` showed **`Ubuntu` Running (WSL v2)**; `docker-desktop` distro Stopped (`repository_inventory.md` §5).
+- **Current State (2026-07-25)**: development now also happens on a **native Ubuntu 26.04 LTS VM** (kernel `7.0.0-28-generic`, x86_64, glibc 2.43) at `/home/homelab/work/EOS`, with the full suite green (ED-4). This supersedes WSL2 as the working Linux host. Its interpreter is CPython 3.14.4 — **not** the 3.10.12 recorded for the old WSL2 distro.
 - **Required State**: A trusted Linux execution host for the sandbox (D-016, v2 §11.6).
-- **Gap**: This is an **asset, not a deficit** — the capability exists but is not yet wired into an EOS sandbox backend, and its Python version / isolation guarantees are unverified.
-- **Impact**: Provides a viable path to satisfy the Linux-sandbox requirement without Docker Desktop; also a candidate host for a Python 3.12+ interpreter (G-03 option b).
-- **Recommended Phase / Task**: **EOS-008** validates WSL2 Ubuntu as the sandbox backend (network isolation, resource limits, fixed Python, allowlisted runner). Its interpreter version is checked as part of the G-03 prerequisite.
-- **Blocking**: Non-blocking. Designated **primary Linux sandbox host** for the MVP (ED-2), pending EOS-008 validation.
+- **Gap**: This is an **asset, not a deficit** — a Linux host exists and the orchestrator is verified on it (ED-4), but it is **not** wired into an EOS sandbox backend and its isolation guarantees are unverified. Host availability ≠ sandbox availability.
+- **Impact**: Satisfies the ≥3.12 interpreter preference of `merged §12` outright (3.14.4) and provides the natural home for a future Docker daemon or rootless backend. Confers **no** execution capability by itself.
+- **Recommended Phase / Task**: **EOS-008** validation of an actual backend on this host (network isolation, resource limits, fixed Python, allowlisted runner) — a human-gated step, unstarted.
+- **Blocking**: Non-blocking. Designated **primary Linux host** for the MVP (supersedes the WSL2 designation in ED-2), pending EOS-008 backend validation.
 
 ### G-12 — SQLite storage
-- **Current State**: `sqlite3` is available in the stdlib (SQLite lib **3.45.1**, via `python -c "import sqlite3"`); **no** EOS schema, migrations, or trace store exist (`repository_inventory.md` §5).
+- **Original state (Windows, EOS-001)**: `sqlite3` available in the stdlib (SQLite lib **3.45.1**); no EOS schema, migrations, or trace store (`repository_inventory.md` §5).
+- **Current State**: append-only trace store + records + checkpoints implemented (EOS-007). On the Ubuntu `.venv` (CPython 3.14.4) the stdlib `sqlite3` links **SQLite 3.46.1**; all 10 storage tests pass there.
 - **Required State**: SQLite state + **append-only** trace store persisting Draft, Manifest, Run, Round, AgentRun, Candidate, test results, Judge/Mutation/Policy/Evolution decisions, Lineage, Final/Offline results, TraceEvent (v2 §11.13, §22 EOS-007); Trace must contain **no secrets** (v2 §15).
 - **Gap**: Engine present; no persistence layer / schema built.
 - **Impact**: No run state, checkpoints, resume, or audit trail until implemented.
@@ -172,6 +177,7 @@ These decisions are recorded here as the seed for `docs/decisions.md`, which **E
 - **ED-1 — Python version handling.** The host interpreter (3.11.9) is **below** the required **Python 3.12+** (`merged §12`). EOS-001 does **not** upgrade or install any interpreter. Python-version resolution is a **BLOCKING prerequisite before EOS-003** (see G-03). Resolution option is deferred (install 3.12+ on Windows, or adopt WSL2 Ubuntu's Python, or a formal Plan amendment — the last not to be taken unilaterally).
 - **ED-2 — Sandbox host preference.** Docker CLI is installed but the **Docker Desktop daemon is not running**; **WSL2 Ubuntu is running** and is designated the **primary Linux sandbox host** for the MVP. Whether to enable a Docker backend is **deferred to EOS-008** verification. Do **not** record "Docker installed" as "Docker sandbox available" (see G-09, G-10, G-11).
 - **ED-3 — No scope creep in EOS-001.** No source code, `pyproject.toml`, tests, or config are created. No Sandbox/security/Budget/Holdout/free-only rule is relaxed (v2 §23.4–23.10).
+- **ED-4 — Ubuntu development environment.** Project-local `.venv` on CPython 3.14.4 (Ubuntu 26.04 LTS); deps installed from `pyproject.toml` only; full suite 199 passed / 0 skipped. Does **not** re-pin the canonical runtime (DEC-003-1 stays in force); re-pinning is an open human decision. See `docs/decisions.md` ED-4.
 
 ---
 
@@ -210,13 +216,14 @@ No claim in either document asserts an unverified capability. In particular, Doc
 
 The code + deterministic tests for all 12 cards are complete without any human step. A **real (live) experiment** — not required by the EOS-002…EOS-012 goal — additionally needs:
 
-1. **Trusted sandbox backend for real candidate execution** (EOS-008 / DEC-008-1): start Docker Desktop (preferred) or install a rootless sandbox tool (e.g. bubblewrap) in WSL2 Ubuntu. Until then real untrusted-code execution Hard-Stops by design; the slice runs with the non-executing Fake backend.
-2. **OpenCode Zen credentials** (EOS-006 / DEC-006-1): set `OPENCODE_API_KEY` (+ correct `OPENCODE_BASE_URL`) for live availability/generation. Free-only is default-deny.
+1. **Trusted sandbox backend for real candidate execution** (EOS-008 / DEC-008-1) — **STILL OPEN**. Start and verify a Docker daemon on the Ubuntu VM (`DockerBackend` is already written), *or* accept a card to implement + validate a rootless backend. As of 2026-07-25 the daemon was **not probed or started**; `/usr/bin/bwrap` exists on the host but EOS has **no bubblewrap backend**, so it grants nothing. Real untrusted-code execution Hard-Stops by design; the slice runs with the non-executing Fake backend.
+2. **OpenCode Zen credentials** (EOS-006 / DEC-006-1) — **STILL OPEN**. `OPENCODE_API_KEY` and `OPENCODE_BASE_URL` were both verified **unset** in the Ubuntu environment on 2026-07-25. No live probe, no live generation, and no Big Pickle availability/free-only check has been performed. Free-only is default-deny.
 
-Neither blocks the completed goal; both are prerequisites for Phase 7–9 (baselines, offline holdout, pilot/formal benchmark), which are out of scope here.
+Neither blocks the completed goal; both are prerequisites for Phase 7–9 (baselines, offline holdout, pilot/formal benchmark), which are out of scope here. **Nothing in ED-4 unblocks either gate** — the Ubuntu work verified the deterministic orchestrator only.
 
 ## 8. Remaining non-blocking gaps
 
-- **G-14 runbook** — added `docs/runbook.md` (run/resume/live-gate). Baseline doc placement (`docs/EOS_MVP_ENGINEERING_PLAN.md`) still at repo root (cosmetic).
-- **G-15 CI/CD** — still none; not required by the Plan.
-- Phases 7–9 (baselines, offline evaluator, benchmarks) — out of scope for the EOS-002…EOS-012 goal.
+- **G-14 runbook** — `docs/runbook.md` exists (run/resume/live-gate) and now carries the Ubuntu setup procedure (ED-4). Baseline doc placement (`docs/EOS_MVP_ENGINEERING_PLAN.md`) still at repo root (cosmetic).
+- **G-15 CI/CD** — still none; not required by the Plan. Now cheap to add: the suite is verified green on two interpreters (3.11.9, 3.14.4).
+- **G-04 residual** — no lockfile / hash pinning; dependency versions differ between the Windows and Ubuntu environments (resolved-latest-compatible). Adequate for development, insufficient for a formal benchmark snapshot (REQ-BUDGET-003).
+- Phases 7–9 (baselines, offline evaluator, benchmarks) — out of scope for the EOS-002…EOS-012 goal; **not started**.
